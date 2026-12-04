@@ -12,6 +12,7 @@ import { createRegistration, submitPaymentReference } from "../registration";
 import { TRPCError } from "@trpc/server";
 import { ZodError } from "zod";
 import { serveStatic, setupVite } from "./vite";
+import { registerAdminExport } from "../adminExport";
 
 const requestWindows = new Map<string, { count: number; resetsAt: number }>();
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -91,6 +92,7 @@ async function startServer() {
     const manifest = await readFile(join(process.cwd(), "public/manus-routes.json"), "utf8");
     res.type("application/json").send(manifest);
   });
+  registerAdminExport(app);
   registerOAuthRoutes(app);
   // tRPC API
   app.use(
