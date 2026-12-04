@@ -1,0 +1,7 @@
+{
+  "routes": [
+    { "path": "/", "title": "FounderBridge Ideathon" },
+    { "path": "/register", "title": "Register — FounderBridge Ideathon" },
+    { "path": "/admin", "title": "Organizer dashboard — FounderBridge Ideathon" }
+  ]
+}
