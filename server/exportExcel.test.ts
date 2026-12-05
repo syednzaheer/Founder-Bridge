@@ -1,8 +1,8 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildRegistrationWorkbook, fetchExportRecords } from "./exportExcel";
+import { buildRegistrationWorkbook, fetchExportData } from "./exportExcel";
+import { loadWorkbook, sheetRows } from "./workbookTestUtils";
 import { getLocalRegistrationStore } from "./localRegistrationDb";
 import { createRegistration, submitPaymentReference } from "./registration";
 
@@ -97,67 +97,53 @@ describe("Excel workbook export (4 sheets, exact DB mapping)", () => {
       transactionReference: "UTR2026AURORA99",
     });
 
-    const records = await fetchExportRecords();
-    const workbook = await buildRegistrationWorkbook(records);
-    const buffer = await workbook.xlsx.writeBuffer();
-
-    const parsed = new ExcelJS.Workbook();
-    await parsed.xlsx.load(buffer);
+    const { records, issues } = await fetchExportData();
+    const workbook = await buildRegistrationWorkbook(records, issues);
+    const parsed = await loadWorkbook(await workbook.xlsx.writeBuffer());
 
     expect(parsed.worksheets.map(w => w.name)).toEqual([
       "Registration Overview",
       "Participant Details",
       "Payment Records",
       "Theme Summary",
+      "Integrity Check",
     ]);
 
-    // 1. Registration Overview
-    const overview = parsed.getWorksheet("Registration Overview")!;
-    expect(overview.rowCount).toBe(3);
-    expect(overview.getRow(2).getCell(1).value).toBe(indiv.registrationId);
-    expect(overview.getRow(2).getCell(2).value).toBe("Individual");
-    expect(overview.getRow(2).getCell(3).value).toBe("");
-    expect(overview.getRow(2).getCell(4).value).toBe("Rohan Kulkarni");
-    expect(overview.getRow(2).getCell(5).value).toBe("+919811122233");
-    expect(overview.getRow(2).getCell(6).value).toBe("rohan.k@example.com");
-    expect(overview.getRow(2).getCell(8).value).toBe(1);
-    expect(overview.getRow(2).getCell(9).value).toBe("Open Innovation");
+    const overview = sheetRows(parsed.getWorksheet("Registration Overview")!);
+    expect(overview).toHaveLength(2);
+    const o1 = overview.find(r => r["Registration UID"] === indiv.registrationId)!;
+    expect(o1["Registration Type"]).toBe("Individual");
+    expect(o1["Team Leader Name"]).toBe("Rohan Kulkarni");
+    expect(o1["Team Leader Mobile"]).toBe("+919811122233");
+    expect(o1["Team Leader Email"]).toBe("rohan.k@example.com");
+    expect(o1["Participant Count"]).toBe(1);
+    expect(o1["Selected Ideathon Theme"]).toBe("Open Innovation");
+    expect(o1["Payment Status"]).toBe("processing");
+    const o2 = overview.find(r => r["Registration UID"] === team.registrationId)!;
+    expect(o2["Team Name"]).toBe("Aurora Builders");
+    expect(o2["Team Leader Name"]).toBe("Meera Nair");
+    expect(o2["Participant Count"]).toBe(3);
 
-    expect(overview.getRow(3).getCell(1).value).toBe(team.registrationId);
-    expect(overview.getRow(3).getCell(2).value).toBe("Team");
-    expect(overview.getRow(3).getCell(3).value).toBe("Aurora Builders");
-    expect(overview.getRow(3).getCell(4).value).toBe("Meera Nair");
-    expect(overview.getRow(3).getCell(8).value).toBe(3);
-    expect(overview.getRow(3).getCell(9).value).toBe("Cybersecurity & Digital Trust");
+    const parts = sheetRows(parsed.getWorksheet("Participant Details")!);
+    expect(parts).toHaveLength(4);
+    const teamParts = parts.filter(r => r["Registration UID"] === team.registrationId);
+    expect(teamParts.map(r => r["Participant Name"])).toEqual(["Meera Nair", "Kabir Verma", "Ananya Iyer"]);
+    expect(teamParts.map(r => r["Role"])).toEqual(["Team Leader", "Team Member", "Team Member"]);
+    expect(teamParts.every(r => r["Team Name"] === "Aurora Builders")).toBe(true);
+    expect(teamParts[1]["WhatsApp Consent"]).toBe("No");
 
-    // 2. Participant Details (1 + 3 = 4 participants)
-    const participantSheet = parsed.getWorksheet("Participant Details")!;
-    expect(participantSheet.rowCount).toBe(5);
-    expect(participantSheet.getRow(3).getCell(1).value).toBe(team.registrationId);
-    expect(participantSheet.getRow(3).getCell(2).value).toBe("Meera Nair");
-    expect(participantSheet.getRow(3).getCell(3).value).toBe("Team Leader");
-    expect(participantSheet.getRow(4).getCell(2).value).toBe("Kabir Verma");
-    expect(participantSheet.getRow(4).getCell(3).value).toBe("Team Member");
-    expect(participantSheet.getRow(4).getCell(7).value).toBe("No");
+    const pays = sheetRows(parsed.getWorksheet("Payment Records")!);
+    expect(pays).toHaveLength(2);
+    const p1 = pays.find(r => r["Registration UID"] === indiv.registrationId)!;
+    expect(p1["UTR / Transaction Reference"]).toBe("000451298760");
+    expect(p1["Amount (INR)"]).toBe(150);
+    expect(p1["Payment Status"]).toBe("processing");
+    expect(pays.find(r => r["Registration UID"] === team.registrationId)!["UTR / Transaction Reference"]).toBe("UTR2026AURORA99");
 
-    // 3. Payment Records (text UTRs preserved with leading zeros)
-    const paymentSheet = parsed.getWorksheet("Payment Records")!;
-    expect(paymentSheet.rowCount).toBe(3);
-    expect(paymentSheet.getRow(2).getCell(1).value).toBe(indiv.registrationId);
-    expect(paymentSheet.getRow(2).getCell(2).value).toBe("000451298760");
-    expect(paymentSheet.getRow(2).getCell(3).value).toBe(150);
-    expect(paymentSheet.getRow(2).getCell(5).value).toBe("processing");
-    expect(paymentSheet.getRow(3).getCell(2).value).toBe("UTR2026AURORA99");
-
-    // 4. Theme Summary (counts registrations, NOT individual participants)
-    const themeSheet = parsed.getWorksheet("Theme Summary")!;
-    const counts = new Map<string, number>();
-    themeSheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return;
-      counts.set(String(row.getCell(1).value), Number(row.getCell(2).value));
-    });
+    const counts = new Map(sheetRows(parsed.getWorksheet("Theme Summary")!).map(r => [String(r["Ideathon Theme"]), Number(r["Registration Count"])]));
     expect(counts.get("Open Innovation")).toBe(1);
     expect(counts.get("Cybersecurity & Digital Trust")).toBe(1);
     expect(counts.get("HealthTech & MedTech")).toBe(0);
+    expect(counts.get("Total registrations")).toBe(2);
   });
 });
