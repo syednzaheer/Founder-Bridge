@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { timingSafeEqual } from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import { readFile } from "node:fs/promises";
@@ -177,16 +178,27 @@ async function startServer() {
     }
   });
   app.get("/api/admin/export", async (req, res) => {
-    let user;
-    try {
-      user = await sdk.authenticateRequest(req);
-    } catch {
-      res.status(401).json({ error: "Authentication required." });
-      return;
-    }
-    if (!["admin", "technical", "pmo", "finance"].includes(user.role)) {
-      res.status(403).json({ error: "Admin access required." });
-      return;
+    const configuredToken = process.env.ADMIN_EXPORT_TOKEN;
+    const headerToken =
+      (typeof req.headers["x-admin-token"] === "string" ? req.headers["x-admin-token"] : undefined) ??
+      extractBearerToken(req.headers.authorization);
+    const hasValidExportToken =
+      Boolean(configuredToken && headerToken) &&
+      configuredToken!.length === headerToken!.length &&
+      timingSafeEqual(Buffer.from(configuredToken!), Buffer.from(headerToken!));
+
+    if (!hasValidExportToken) {
+      let user;
+      try {
+        user = await sdk.authenticateRequest(req);
+      } catch {
+        res.status(401).json({ error: "Authentication required." });
+        return;
+      }
+      if (!["admin", "technical", "pmo", "finance"].includes(user.role)) {
+        res.status(403).json({ error: "Admin access required." });
+        return;
+      }
     }
     try {
       const records = await fetchExportRecords();

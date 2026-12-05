@@ -258,5 +258,27 @@ export async function buildRegistrationWorkbook(records: ExportRegistrationRecor
   }
   themeSheet.getRow(1).font = { bold: true };
 
+  // 5. Integrity Check
+  const integritySheet = workbook.addWorksheet("Integrity Check");
+  integritySheet.columns = [
+    { header: "Check", key: "check", width: 38 },
+    { header: "Value", key: "value", width: 28 },
+  ];
+  const totalParticipants = records.reduce((sum, rec) => sum + rec.participants.length, 0);
+  const participantMismatches = records.filter(rec => rec.teamSize !== rec.participants.length).length;
+  const withUtrCount = records.filter(rec => Boolean(rec.transactionReference)).length;
+  const missingUtrCount = records.length - withUtrCount;
+  const themeTotal = Array.from(themeCounts.values()).reduce((sum, count) => sum + count, 0);
+
+  integritySheet.addRow({ check: "Total Exported Registrations", value: records.length });
+  integritySheet.addRow({ check: "Total Participants", value: totalParticipants });
+  integritySheet.addRow({ check: "Participant Count Mismatches", value: participantMismatches });
+  integritySheet.addRow({ check: "Registrations With UTR", value: withUtrCount });
+  integritySheet.addRow({ check: "Registrations Missing UTR", value: missingUtrCount });
+  integritySheet.addRow({ check: "Theme Summary Total", value: themeTotal });
+  integritySheet.addRow({ check: "Status", value: participantMismatches === 0 && themeTotal === records.length ? "PASS" : "CHECK_REQUIRED" });
+  integritySheet.addRow({ check: "Generated At (UTC)", value: new Date().toISOString() });
+  integritySheet.getRow(1).font = { bold: true };
+
   return workbook;
 }

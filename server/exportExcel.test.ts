@@ -109,6 +109,7 @@ describe("Excel workbook export (4 sheets, exact DB mapping)", () => {
       "Participant Details",
       "Payment Records",
       "Theme Summary",
+      "Integrity Check",
     ]);
 
     // 1. Registration Overview
@@ -159,5 +160,19 @@ describe("Excel workbook export (4 sheets, exact DB mapping)", () => {
     expect(counts.get("Open Innovation")).toBe(1);
     expect(counts.get("Cybersecurity & Digital Trust")).toBe(1);
     expect(counts.get("HealthTech & MedTech")).toBe(0);
+
+    // 5. Integrity Check
+    const integritySheet = parsed.getWorksheet("Integrity Check")!;
+    const checks = new Map<string, unknown>();
+    integritySheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      checks.set(String(row.getCell(1).value), row.getCell(2).value);
+    });
+    expect(checks.get("Total Exported Registrations")).toBe(2);
+    expect(checks.get("Total Participants")).toBe(4);
+    expect(checks.get("Participant Count Mismatches")).toBe(0);
+    expect(checks.get("Registrations With UTR")).toBe(2);
+    expect(checks.get("Theme Summary Total")).toBe(2);
+    expect(checks.get("Status")).toBe("PASS");
   });
 });

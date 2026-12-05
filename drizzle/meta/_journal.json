@@ -29,6 +29,13 @@
       "when": 1796415062880,
       "tag": "0003_unique_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796481938909,
+      "tag": "0004_registration_drafts_and_team_locks",
+      "breakpoints": true
     }
   ]
 }

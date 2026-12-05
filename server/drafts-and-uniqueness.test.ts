@@ -275,4 +275,56 @@ describe("Phase 2: team-name uniqueness, 7-day reservations, Google draft recove
     });
     expect(themeTotal).toBe(overview.rowCount - 1);
   });
+
+  it("allows the same person (same UID, email, phone) to participate in multiple genuinely different team registrations", async () => {
+    const sharedLeader = {
+      fullName: "Riya Deshmukh",
+      phone: "+919855511122",
+      email: "riya.deshmukh@example.com",
+      emergencyContact: "+919855511100",
+      whatsappConsent: true,
+    };
+
+    const teamOne = await createRegistration(
+      {
+        registrationType: "team",
+        teamSize: 2,
+        teamName: "Team Phoenix",
+        participants: [sharedLeader, makeParticipant(40, "teammate1@example.com")],
+        ideaTitle: "Phoenix Grid",
+        ideaDescription: "Smart energy routing.",
+        ideaTheme: "Open Innovation",
+        informationConfirmed: true,
+      },
+      { firebaseUid: "uid-riya" }
+    );
+    await submitPaymentReference(
+      { registrationId: teamOne.registrationId, transactionReference: "UTRPHOENIX01" },
+      { firebaseUid: "uid-riya" }
+    );
+
+    const teamTwo = await createRegistration(
+      {
+        registrationType: "team",
+        teamSize: 2,
+        teamName: "Team Orion",
+        participants: [sharedLeader, makeParticipant(41, "teammate2@example.com")],
+        ideaTitle: "Orion Health",
+        ideaDescription: "Rural triage assistant.",
+        ideaTheme: "HealthTech & MedTech",
+        informationConfirmed: true,
+      },
+      { firebaseUid: "uid-riya" }
+    );
+    await submitPaymentReference(
+      { registrationId: teamTwo.registrationId, transactionReference: "UTRORION002" },
+      { firebaseUid: "uid-riya" }
+    );
+
+    expect(teamOne.registrationId).not.toBe(teamTwo.registrationId);
+
+    const records = await fetchExportRecords();
+    const riyaTeams = records.filter(r => r.participants.some(p => p.email === "riya.deshmukh@example.com"));
+    expect(riyaTeams.map(t => t.teamName)).toEqual(["Team Phoenix", "Team Orion"]);
+  });
 });
