@@ -345,6 +345,12 @@ html.dark .hero-facts {
   border-color:var(--line);
   box-shadow:0 18px 45px rgba(0,0,0,.45);
 }
+.brand-lockup img,
+.logo-display img {
+  content:url('/founderbridge-logo-light.png');
+  mix-blend-mode:normal;
+  background:transparent;
+}
 html.dark .brand-lockup {
   background:transparent;
   border-radius:0;
@@ -422,4 +428,250 @@ html.dark .confirmation-modal {
     animation:none!important;
     transition:none!important;
   }
+}
+
+/* Opportunity hook, 3D benefit cards, glass lighting & micro-interactions */
+.hero-facts {
+  backdrop-filter:blur(10px);
+  box-shadow:0 18px 45px rgba(41,35,33,.09), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.essential-section {
+  padding-top:52px!important;
+  padding-bottom:32px!important;
+}
+.opportunity-hook {
+  padding-top:8px!important;
+  padding-bottom:44px!important;
+}
+.opportunity-hook-inner {
+  border-left:3px solid var(--red);
+  background:rgba(255,250,243,.78);
+  backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  border-right:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 14px 34px rgba(41,35,33,.06), inset 0 1px 0 rgba(255,255,255,.5);
+  padding:28px 32px;
+  display:grid;
+  gap:10px;
+  transition:transform .28s cubic-bezier(.22,1,.36,1), box-shadow .28s ease, border-color .28s ease;
+}
+.opportunity-hook-inner:hover {
+  transform:translateY(-2px);
+  box-shadow:0 18px 40px rgba(41,35,33,.1), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.opportunity-hook-inner h2 {
+  font-family:var(--serif);
+  font-size:clamp(28px,3.6vw,44px);
+  line-height:1.04;
+  letter-spacing:-.04em;
+  color:var(--ink);
+  margin:0;
+}
+.opportunity-hook-inner p {
+  margin:0;
+  max-width:680px;
+  color:var(--muted);
+  font-size:16px;
+  line-height:1.55;
+}
+.essential-grid .benefit-card {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:204px;
+  padding:22px;
+  background:var(--white);
+  border:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  transform-style:preserve-3d;
+  transform:perspective(850px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
+  transition:transform .22s ease-out,box-shadow .3s ease,border-color .25s ease;
+}
+.essential-grid .benefit-card::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background-image:var(--benefit-image);
+  background-size:cover;
+  background-position:center;
+  opacity:0;
+  transform:scale(1.08) translate(var(--px,0),var(--py,0));
+  transition:opacity .35s ease,transform .2s ease-out;
+}
+.essential-grid .benefit-card::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:
+    radial-gradient(circle 220px at var(--mx,50%) var(--my,50%), rgba(255,250,243,.16), transparent 65%),
+    linear-gradient(145deg,rgba(28,22,20,.82),rgba(28,22,20,.52));
+  opacity:0;
+  transition:opacity .35s ease;
+}
+.theme-card::after {
+  background:
+    radial-gradient(circle 220px at var(--mx,50%) var(--my,50%), rgba(255,250,243,.15), transparent 65%),
+    linear-gradient(135deg,rgba(30,24,22,.74),rgba(30,24,22,.38));
+}
+.essential-grid .benefit-card>* {
+  transform:translateZ(14px);
+}
+.benefit-card:nth-child(1) { --benefit-image:url('/benefit-certificates.jpg'); }
+.benefit-card:nth-child(2) { --benefit-image:url('/benefit-guidance.jpg'); }
+.benefit-card:nth-child(3) { --benefit-image:url('/benefit-networking.jpg'); }
+
+.benefit-card strong {
+  font-size:12px;
+  letter-spacing:.08em;
+  color:var(--ink);
+}
+.benefit-card ul {
+  margin:0;
+  padding-left:16px;
+  display:grid;
+  gap:7px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.45;
+}
+.benefit-card:hover, .benefit-card:focus-within {
+  transform:perspective(850px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-5px);
+  box-shadow:0 20px 35px rgba(41,35,33,.2),0 5px 10px rgba(41,35,33,.1);
+}
+.benefit-card:hover::before, .benefit-card:focus-within::before, .benefit-card:active::before {
+  opacity:.82;
+}
+.benefit-card:hover::after, .benefit-card:focus-within::after, .benefit-card:active::after {
+  opacity:1;
+}
+.benefit-card:hover svg, .benefit-card:hover strong, .benefit-card:hover ul,
+.benefit-card:focus-within svg, .benefit-card:focus-within strong, .benefit-card:focus-within ul {
+  color:#fff;
+}
+.benefits-note {
+  margin:14px 0 0;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.45;
+  opacity:.85;
+}
+
+/* Subtle micro-interactions */
+.button svg, .nav-cta svg {
+  transition:transform .25s cubic-bezier(.22,1,.36,1);
+}
+.button:hover svg, .nav-cta:hover svg {
+  transform:translateX(3px);
+}
+.button:active, .nav-cta:active {
+  transform:translateY(0) scale(.985);
+}
+.nav-links a:not(.nav-cta) {
+  position:relative;
+}
+.nav-links a:not(.nav-cta)::after {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-4px;
+  height:1.5px;
+  background:var(--red);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform .24s cubic-bezier(.22,1,.36,1);
+}
+.nav-links a:not(.nav-cta):hover::after,
+.nav-links a:not(.nav-cta):focus-visible::after {
+  transform:scaleX(1);
+}
+.fact-list > div svg {
+  transition:transform .25s cubic-bezier(.22,1,.36,1);
+}
+.fact-list > div:hover svg {
+  transform:translateY(-2px) scale(1.06);
+}
+.contact-card {
+  transition:transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .25s ease;
+}
+.contact-card:hover {
+  transform:translateY(-3px);
+  box-shadow:0 14px 28px rgba(41,35,33,.08);
+  border-color:rgba(169,54,42,.35);
+}
+
+html.dark .hero-facts {
+  box-shadow:0 18px 45px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,250,243,.07);
+}
+html.dark .opportunity-hook-inner {
+  background:rgba(33,28,26,.88);
+  box-shadow:0 16px 38px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,250,243,.06);
+}
+html.dark .contact-card:hover {
+  box-shadow:0 14px 28px rgba(0,0,0,.35);
+}
+
+@media (max-width:560px) {
+  .essential-section { padding-top:34px!important; padding-bottom:22px!important; }
+  .opportunity-hook { padding-bottom:24px!important; }
+  .opportunity-hook-inner { padding:22px 18px; }
+  .opportunity-hook-inner p { font-size:14.5px; }
+}
+@media (hover:none) {
+  .benefit-card:active { transform:translateY(-2px) scale(.99); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .benefit-card, .benefit-card::before, .benefit-card::after,
+  .opportunity-hook-inner, .button svg, .nav-cta svg,
+  .nav-links a:not(.nav-cta)::after, .fact-list > div svg, .contact-card {
+    transition:none!important;
+    transform:none!important;
+  }
+}
+
+/* Google sign-in & draft recovery bar */
+.google-auth-bar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:14px 16px;
+  margin-bottom:20px;
+  background:var(--white);
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.google-auth-bar strong {
+  display:block;
+  font-size:12.5px;
+  color:var(--ink);
+}
+.google-auth-bar span {
+  display:block;
+  font-size:11px;
+  color:var(--muted);
+  margin-top:2px;
+}
+.google-auth-button {
+  flex:0 0 auto;
+  border:1px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:12px;
+  font-weight:700;
+  padding:9px 14px;
+  border-radius:999px;
+  transition:border-color .2s ease, transform .2s ease, background-color .2s ease;
+}
+.google-auth-button:hover {
+  border-color:var(--red);
+  transform:translateY(-1px);
+}
+@media (max-width:560px) {
+  .google-auth-bar { flex-direction:column; align-items:flex-start; }
 }

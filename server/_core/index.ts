@@ -8,7 +8,10 @@ import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { createRegistration, submitPaymentReference } from "../registration";
+import { createRegistration, getDraftForUser, saveDraftForUser, submitPaymentReference } from "../registration";
+import { buildRegistrationWorkbook, fetchExportRecords } from "../exportExcel";
+import { extractBearerToken, isFirebaseAdminConfigured, verifyFirebaseIdToken } from "./firebaseAuth";
+import { sdk } from "./sdk";
 import { TRPCError } from "@trpc/server";
 import { ZodError } from "zod";
 import { serveStatic, setupVite } from "./vite";
@@ -52,9 +55,74 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
-  app.post("/api/register", async (req, res) => {
+  app.get("/api/registration/draft", async (req, res) => {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      res.status(401).json({ error: "Google sign-in is required to resume a draft." });
+      return;
+    }
     try {
-      const result = await createRegistration(req.body);
+      const user = await verifyFirebaseIdToken(token);
+      const draft = await getDraftForUser(user.uid);
+      res.status(200).json({ draft });
+    } catch (error) {
+      if (error instanceof TRPCError) {
+        res.status(error.code === "PRECONDITION_FAILED" ? 412 : 400).json({ error: error.message });
+        return;
+      }
+      res.status(401).json({ error: "Invalid or expired Google session. Please sign in again." });
+    }
+  });
+
+  app.put("/api/registration/draft", async (req, res) => {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      res.status(401).json({ error: "Google sign-in is required to save a draft." });
+      return;
+    }
+    let user;
+    try {
+      user = await verifyFirebaseIdToken(token);
+    } catch {
+      res.status(401).json({ error: "Invalid or expired Google session. Please sign in again." });
+      return;
+    }
+    try {
+      const draft = await saveDraftForUser(user.uid, req.body);
+      res.status(200).json({ draft });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ error: error.issues[0]?.message ?? "Invalid draft payload." });
+        return;
+      }
+      if (error instanceof TRPCError) {
+        const status = error.code === "CONFLICT" ? 409 : error.code === "PRECONDITION_FAILED" ? 412 : 400;
+        res.status(status).json({ error: error.message });
+        return;
+      }
+      console.error("[Draft] Save failed:", error instanceof Error ? error.message : "unknown error");
+      res.status(500).json({ error: "Draft could not be saved." });
+    }
+  });
+
+  app.post("/api/register", async (req, res) => {
+    let firebaseUid: string | undefined;
+    const token = extractBearerToken(req.headers.authorization);
+    if (isFirebaseAdminConfigured() && !token) {
+      res.status(401).json({ error: "Google sign-in is required to submit a registration." });
+      return;
+    }
+    if (token) {
+      try {
+        const user = await verifyFirebaseIdToken(token);
+        firebaseUid = user.uid;
+      } catch {
+        res.status(401).json({ error: "Invalid or expired Google session. Please sign in again." });
+        return;
+      }
+    }
+    try {
+      const result = await createRegistration(req.body, { firebaseUid });
       res.status(201).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -62,16 +130,28 @@ async function startServer() {
         return;
       }
       if (error instanceof TRPCError) {
-        res.status(error.code === "PRECONDITION_FAILED" ? 412 : 400).json({ error: error.message });
+        const status = error.code === "CONFLICT" ? 409 : error.code === "PRECONDITION_FAILED" ? 412 : 400;
+        res.status(status).json({ error: error.message });
         return;
       }
-      console.error("[Registration] Failed:", error);
+      console.error("[Registration] Failed:", error instanceof Error ? error.message : "unknown error");
       res.status(500).json({ error: "Registration could not be saved. Please try again." });
     }
   });
   app.post("/api/payment/submit-reference", async (req, res) => {
+    let firebaseUid: string | undefined;
+    const token = extractBearerToken(req.headers.authorization);
+    if (token) {
+      try {
+        const user = await verifyFirebaseIdToken(token);
+        firebaseUid = user.uid;
+      } catch {
+        res.status(401).json({ error: "Invalid or expired Google session. Please sign in again." });
+        return;
+      }
+    }
     try {
-      const result = await submitPaymentReference(req.body);
+      const result = await submitPaymentReference(req.body, { firebaseUid });
       res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -79,12 +159,45 @@ async function startServer() {
         return;
       }
       if (error instanceof TRPCError) {
-        const status = error.code === "NOT_FOUND" ? 404 : error.code === "PRECONDITION_FAILED" ? 412 : error.code === "CONFLICT" ? 409 : 400;
+        const status =
+          error.code === "FORBIDDEN"
+            ? 403
+            : error.code === "NOT_FOUND"
+              ? 404
+              : error.code === "PRECONDITION_FAILED"
+                ? 412
+                : error.code === "CONFLICT"
+                  ? 409
+                  : 400;
         res.status(status).json({ error: error.message });
         return;
       }
-      console.error("[Payment] Reference submission failed:", error);
+      console.error("[Payment] Reference submission failed:", error instanceof Error ? error.message : "unknown error");
       res.status(500).json({ error: "Payment reference could not be submitted. Please try again." });
+    }
+  });
+  app.get("/api/admin/export", async (req, res) => {
+    let user;
+    try {
+      user = await sdk.authenticateRequest(req);
+    } catch {
+      res.status(401).json({ error: "Authentication required." });
+      return;
+    }
+    if (!["admin", "technical", "pmo", "finance"].includes(user.role)) {
+      res.status(403).json({ error: "Admin access required." });
+      return;
+    }
+    try {
+      const records = await fetchExportRecords();
+      const workbook = await buildRegistrationWorkbook(records);
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", 'attachment; filename="founderbridge-registrations.xlsx"');
+      res.send(Buffer.from(buffer));
+    } catch (error) {
+      console.error("[Admin Export] Failed:", error);
+      res.status(500).json({ error: "Could not generate export workbook." });
     }
   });
   app.get("/manus-routes.json", async (_req, res) => {
