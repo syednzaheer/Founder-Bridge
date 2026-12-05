@@ -449,13 +449,15 @@ export async function createRegistration(
 
   if (firebaseUid) {
     const activeRows = await db
-      .select({ id: registrations.id, registrationStatus: registrations.registrationStatus })
+      .select({ id: registrations.id, registrationStatus: registrations.registrationStatus, submissionHash: registrations.submissionHash })
       .from(registrations)
       .where(eq(registrations.activeDraftUid, firebaseUid))
       .limit(1);
     const active = activeRows[0];
     if (active) {
-      if (active.registrationStatus === "pending_payment") {
+      // Identical resubmission: nothing to change. Different details on an unpaid registration fall through
+      // and are applied in place (the old code silently returned the stale registration).
+      if (active.registrationStatus === "pending_payment" && active.submissionHash === submissionHash) {
         return { registrationId: active.id, amount: 150, currency: "INR", status: "pending_payment" as const };
       }
       if (normalizedTeamName) {
@@ -511,14 +513,49 @@ export async function createRegistration(
         if (isDup && text.includes("normalized_team_name")) {
           throw new TRPCError({ code: "CONFLICT", message: "This team name is already taken. Please choose a different team name." });
         }
+        if (isDup && text.includes("submission_hash")) {
+          throw new TRPCError({ code: "CONFLICT", message: "An identical registration already exists." });
+        }
         throw error;
       }
       return { registrationId: active.id, amount: 150, currency: "INR", status: "pending_payment" as const };
     }
   }
 
-  const existing = await db.select({ id: registrations.id }).from(registrations).where(eq(registrations.submissionHash, submissionHash)).limit(1);
+  if (firebaseUid) {
+    // A user whose payment is already submitted/verified must not be able to create a second registration.
+    const paid = await db
+      .select({ id: registrations.id, submissionHash: registrations.submissionHash })
+      .from(registrations)
+      .innerJoin(payments, eq(payments.registrationId, registrations.id))
+      .where(
+        and(
+          eq(registrations.firebaseUid, firebaseUid),
+          inArray(payments.paymentStatus, ["processing", "verified"]),
+          inArray(registrations.registrationStatus, ["pending_payment", "submitted", "confirmed"])
+        )
+      )
+      .limit(1);
+    if (paid[0]) {
+      if (paid[0].submissionHash === submissionHash) {
+        return { registrationId: paid[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
+      }
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `You already have registration ${paid[0].id} with a payment submitted. Contact the organizers to change it.`,
+      });
+    }
+  }
+
+  const existing = await db
+    .select({ id: registrations.id, firebaseUid: registrations.firebaseUid })
+    .from(registrations)
+    .where(eq(registrations.submissionHash, submissionHash))
+    .limit(1);
   if (existing[0]) {
+    if ((existing[0].firebaseUid ?? null) !== (firebaseUid ?? null)) {
+      throw new TRPCError({ code: "CONFLICT", message: "An identical registration already exists." });
+    }
     return { registrationId: existing[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
   }
 
@@ -558,8 +595,11 @@ export async function createRegistration(
         const concurrent = await db.select({ id: registrations.id }).from(registrations).where(eq(registrations.activeDraftUid, firebaseUid)).limit(1);
         if (concurrent[0]) return { registrationId: concurrent[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
       }
-      const concurrent = await db.select({ id: registrations.id }).from(registrations).where(eq(registrations.submissionHash, submissionHash)).limit(1);
-      if (concurrent[0]) return { registrationId: concurrent[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
+      const concurrent = await db.select({ id: registrations.id, firebaseUid: registrations.firebaseUid }).from(registrations).where(eq(registrations.submissionHash, submissionHash)).limit(1);
+      if (concurrent[0] && (concurrent[0].firebaseUid ?? null) === (firebaseUid ?? null)) {
+        return { registrationId: concurrent[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
+      }
+      if (concurrent[0]) throw new TRPCError({ code: "CONFLICT", message: "An identical registration already exists." });
     }
     throw error;
   }
@@ -609,8 +649,13 @@ export async function submitPaymentReference(
   if (duplicateReference[0] && duplicateReference[0].registrationId !== input.registrationId) {
     throw new TRPCError({ code: "CONFLICT", message: "This transaction ID has already been submitted." });
   }
-  await db.update(payments).set({ transactionReference: input.transactionReference, paymentStatus: "processing", updatedAt: new Date() })
-    .where(and(eq(payments.registrationId, input.registrationId), eq(payments.paymentStatus, "pending")));
+  try {
+    await db.update(payments).set({ transactionReference: input.transactionReference, paymentStatus: "processing", updatedAt: new Date() })
+      .where(and(eq(payments.registrationId, input.registrationId), eq(payments.paymentStatus, "pending")));
+  } catch (error) {
+    if (getMysqlErrorTarget(error).isDup) throw new TRPCError({ code: "CONFLICT", message: "This transaction ID has already been submitted." });
+    throw error;
+  }
   const current = await db.select().from(payments).where(eq(payments.registrationId, input.registrationId)).limit(1);
   if (current[0]?.transactionReference !== input.transactionReference) {
     throw new TRPCError({ code: "CONFLICT", message: "A transaction ID is already submitted for this registration. Contact the organizers if it needs correction." });
