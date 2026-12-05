@@ -25,6 +25,16 @@ export function isFirebaseAdminConfigured() {
   );
 }
 
+/** True when a token can actually be verified (real Admin SDK config, or a test verifier outside production). */
+export function isFirebaseAuthAvailable() {
+  return isFirebaseAdminConfigured() || testVerifier !== null;
+}
+
+/** Sign-in is mandatory in production, or whenever REQUIRE_FIREBASE_AUTH=true. */
+export function isFirebaseAuthRequired() {
+  return process.env.NODE_ENV === "production" || process.env.REQUIRE_FIREBASE_AUTH === "true";
+}
+
 function ensureFirebaseAdmin() {
   if (getApps().length > 0) return getApps()[0];
   const projectId = process.env.FIREBASE_PROJECT_ID;

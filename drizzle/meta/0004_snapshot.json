@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "8dec3ada-ac0a-4b2a-b11c-4bab407c3948",
+  "id": "544f7c40-8bf9-48c2-9170-4858f8181906",
   "prevId": "e47ef85f-4c4f-4ad3-8a58-db71bfa76389",
   "tables": {
     "auditLogs": {

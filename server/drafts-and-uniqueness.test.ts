@@ -271,7 +271,7 @@ describe("Phase 2: team-name uniqueness, 7-day reservations, Google draft recove
     const themeSheet = parsed.getWorksheet("Theme Summary")!;
     let themeTotal = 0;
     themeSheet.eachRow((row, rowNum) => {
-      if (rowNum > 1) themeTotal += Number(row.getCell(2).value);
+      if (rowNum > 1 && row.getCell(1).value !== "Total registrations") themeTotal += Number(row.getCell(2).value);
     });
     expect(themeTotal).toBe(overview.rowCount - 1);
   });
