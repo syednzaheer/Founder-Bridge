@@ -522,31 +522,6 @@ export async function createRegistration(
     }
   }
 
-  if (firebaseUid) {
-    // A user whose payment is already submitted/verified must not be able to create a second registration.
-    const paid = await db
-      .select({ id: registrations.id, submissionHash: registrations.submissionHash })
-      .from(registrations)
-      .innerJoin(payments, eq(payments.registrationId, registrations.id))
-      .where(
-        and(
-          eq(registrations.firebaseUid, firebaseUid),
-          inArray(payments.paymentStatus, ["processing", "verified"]),
-          inArray(registrations.registrationStatus, ["pending_payment", "submitted", "confirmed"])
-        )
-      )
-      .limit(1);
-    if (paid[0]) {
-      if (paid[0].submissionHash === submissionHash) {
-        return { registrationId: paid[0].id, amount: 150, currency: "INR", status: "pending_payment" as const };
-      }
-      throw new TRPCError({
-        code: "CONFLICT",
-        message: `You already have registration ${paid[0].id} with a payment submitted. Contact the organizers to change it.`,
-      });
-    }
-  }
-
   const existing = await db
     .select({ id: registrations.id, firebaseUid: registrations.firebaseUid })
     .from(registrations)

@@ -148,6 +148,17 @@ export async function buildApp() {
         res.status(status).json({ error: error.message });
         return;
       }
+      const dbCode = (error as { code?: string } | null)?.code;
+      if (dbCode === "ER_BAD_FIELD_ERROR" || dbCode === "ER_NO_SUCH_TABLE" || dbCode === "WARN_DATA_TRUNCATED") {
+        console.error("[Registration] Schema mismatch:", dbCode);
+        res.status(503).json({ error: "Registration service is temporarily unavailable while updating. Please try again shortly." });
+        return;
+      }
+      if (dbCode === "ECONNREFUSED" || dbCode === "ETIMEDOUT" || dbCode === "PROTOCOL_CONNECTION_LOST") {
+        console.error("[Registration] Database connection error:", dbCode);
+        res.status(503).json({ error: "Database connection is temporarily unavailable. Please try again in a moment." });
+        return;
+      }
       console.error("[Registration] Failed:", error instanceof Error ? error.message : "unknown error");
       res.status(500).json({ error: "Registration could not be saved. Please try again." });
     }
