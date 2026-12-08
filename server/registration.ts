@@ -7,7 +7,7 @@ import { auditLogs, ideas, participants, payments, registrations } from "../driz
 import { getDb } from "./db";
 import { getLocalRegistrationStore, type ActiveDraftRecord, type DraftPayload } from "./localRegistrationDb";
 
-export const REGISTRATION_DEADLINE = new Date("2026-12-10T12:00:00+05:30");
+export const REGISTRATION_DEADLINE = new Date("2026-12-13T12:00:00+05:30");
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function normalizeTeamName(name: string): string {
@@ -239,7 +239,7 @@ export async function saveDraftForUser(
   now: Date = new Date()
 ): Promise<ActiveDraftRecord> {
   if (!isRegistrationOpen(now)) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registration closed at 12:00 PM IST on 10 December 2026." });
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registration closed at 12:00 PM IST on 13 December 2026." });
   }
   const input = draftInput.parse(rawDraft);
   const expiresAt = computeReservationExpiry(now);
@@ -407,7 +407,7 @@ export async function createRegistration(
   const now = options?.now ?? new Date();
   const input = registrationInput.parse(rawInput);
   if (!isRegistrationOpen(now)) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registration closed at 12:00 PM IST on 10 December 2026." });
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registration closed at 12:00 PM IST on 13 December 2026." });
   }
   if (input.registrationType === "individual" && input.teamSize !== 1) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Individual registrations must contain one participant." });

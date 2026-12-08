@@ -12,7 +12,7 @@ export function CustomerCarePage() {
 
 const faqs = [
  ["What is FounderBridge Ideathon?", "An online ideathon where individuals and teams submit an idea or project for consideration."],
- ["When and where is the event?", "10 December 2026, 4:00 PM–7:00 PM IST. The event is online."],
+ ["When and where is the event?", "13 December 2026, 4:00 PM–7:00 PM IST. The event is online."],
  ["Can I register alone or as a team?", "Both individual and team registrations are available. A Team Leader submits one registration for the team."],
  ["What is the maximum team size?", "Four participants, including the Team Leader."],
  ["What is the registration fee?", "₹150 per registration, whether individual or team. It is not charged per participant."],
@@ -23,7 +23,7 @@ const faqs = [
  ["What does Open Innovation mean?", "Original ideas beyond the other themes, including sustainability, agriculture, smart cities, and other emerging fields."],
  ["Are there idea length limits?", "The Idea or Project Title can be up to 50 words and the Brief Description up to 250 words."],
  ["Do participants receive certificates?", "Every participant receives a certificate. The Winner, First Runner-up, and Second Runner-up receive additional special certificates."],
- ["When does registration close?", "10 December 2026 at 12:00 PM IST."],
+ ["When does registration close?", "13 December 2026 at 12:00 PM IST."],
  ["When will online meeting details be shared?", "The organizing team will share online meeting details later."],
  ["How can I get registration support?", "Contact Syed Zaheer at syednzaheer15@gmail.com or 7396567244, or Jahangir Ali at zahid.editz6@gmail.com or 8639446180."],
 ];

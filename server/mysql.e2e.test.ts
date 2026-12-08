@@ -480,13 +480,13 @@ suite("MySQL end-to-end (fresh DB from committed migrations)", () => {
       expect(counts[THEMES.open]).toBe(0);
     });
 
-    it("the 7-day reservation is capped at the 10 December 2026 12:00 IST deadline", async () => {
+    it("the 7-day reservation is capped at the 13 December 2026 12:00 IST deadline", async () => {
       const { computeReservationExpiry, REGISTRATION_DEADLINE } = await import("./registration");
       const early = new Date("2026-11-01T00:00:00Z");
       expect(computeReservationExpiry(early)!.getTime()).toBe(early.getTime() + 7 * 24 * 3600 * 1000);
       const late = new Date("2026-12-08T00:00:00Z");
       expect(computeReservationExpiry(late)!.getTime()).toBe(REGISTRATION_DEADLINE.getTime());
-      expect(REGISTRATION_DEADLINE.toISOString()).toBe("2026-12-10T06:30:00.000Z");
+      expect(REGISTRATION_DEADLINE.toISOString()).toBe("2026-12-13T06:30:00.000Z");
       const [[row]] = await conn.query<any[]>("SELECT reservationExpiresAt r FROM registrations WHERE id=?", [ids.spoof]);
       expect(row.r).toBeTruthy();
     });

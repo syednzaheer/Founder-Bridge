@@ -1,10 +1,10 @@
 # FounderBridge Ideathon
 
-Official web application for **FounderBridge Ideathon** (10 December 2026, 4:00 PM–7:00 PM IST, online).
+Official web application for **FounderBridge Ideathon** (13 December 2026, 4:00 PM–7:00 PM IST, online).
 
 ## Features
 
-- **Landing Page (`/`):** Event schedule, registration deadline (`10 December · 12:00 PM IST`), `Everything You Need` benefit cards, opportunity overview, six Ideathon themes, organizing team contact, and direct **Register Now** links to the official Google Form.
+- **Landing Page (`/`):** Event schedule, registration deadline (`13 December · 12:00 PM IST`), `Everything You Need` benefit cards, opportunity overview, six Ideathon themes, organizing team contact, and direct **Register Now** links to the official Google Form.
 - **Customer Care (`/customer-care`) & FAQs (`/faq`):** Support contact cards and event/payment FAQs.
 - **Light & Dark Theme:** Top-right pendant bulb toggle (`HangingBulb`) with persisted theme preference (`ThemeContext`).
 - **Backend & Organizer Export:** Express + tRPC server serving the built React application, MySQL persistence via Drizzle ORM (with local SQLite fallback in development), and token-protected 5-sheet Excel export (`/api/admin/export`).
