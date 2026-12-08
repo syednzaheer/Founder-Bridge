@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { HangingBulb } from "./components/HangingBulb";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home, { RegistrationPage } from "./pages/Home";
+import Home from "./pages/Home";
 import { CustomerCarePage, FAQPage } from "./pages/InfoPages";
 
 function AdminPage() {
@@ -15,7 +15,7 @@ function AdminPage() {
 }
 
 function Router() {
-  return <Switch><Route path="/" component={Home} /><Route path="/register" component={RegistrationPage} /><Route path="/faq" component={FAQPage} /><Route path="/customer-care" component={CustomerCarePage} /><Route path="/admin" component={AdminPage} /><Route path="/404" component={NotFound} /><Route component={NotFound} /></Switch>;
+  return <Switch><Route path="/" component={Home} /><Route path="/faq" component={FAQPage} /><Route path="/customer-care" component={CustomerCarePage} /><Route path="/admin" component={AdminPage} /><Route path="/404" component={NotFound} /><Route component={NotFound} /></Switch>;
 }
 
 export default function App() {

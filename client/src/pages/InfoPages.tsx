@@ -2,15 +2,6 @@ import { Link } from "wouter";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 
-const themes = [
-  ["HealthTech & MedTech", "Digital healthcare, medical innovation, health monitoring, diagnostics, and accessibility."],
-  ["AI, Machine Learning & Automation", "Artificial intelligence, machine learning, intelligent systems, workflow automation, and predictive solutions."],
-  ["Cybersecurity & Digital Trust", "Data privacy, secure systems, fraud prevention, identity protection, and digital safety."],
-  ["FinTech & Financial Innovation", "Digital payments, financial inclusion, accounting automation, fraud detection, and financial services."],
-  ["EdTech & Future of Learning", "Personalised learning, accessible education, skill development, and innovative learning tools."],
-  ["Open Innovation", "Original ideas beyond the other themes, including sustainability, agriculture, smart cities, and emerging fields."],
-];
-
 export function CustomerCarePage() {
   const team = [
     { name: "Syed Zaheer", email: "syednzaheer15@gmail.com", phone: "7396567244", avatar: "/avatar-syed.jpg" },

@@ -1,91 +1,78 @@
 # FounderBridge Ideathon
 
-Official registration and information portal for **FounderBridge Ideathon** — an online ideathon where individuals and teams (up to 4 participants) submit project ideas across six themes.
+Official web application for **FounderBridge Ideathon** (10 December 2026, 4:00 PM–7:00 PM IST, online).
 
-## Main Features
+## Features
 
-- **Event Landing Page (`/`)**: Event schedule, registration deadline (`10 December · 12:00 PM IST`), entry fee overview (`₹150` per registration), six Ideathon themes, and organizing team contact.
-- **Registration Flow (`/register`)**:
-  - Supports Individual and Team (2–4 participants) registrations with Team Leader designation and per-participant details.
-  - Client-side and server-side (Zod) validation for Indian mobile numbers, emails, word limits (50 words for title, 250 words for description), and team consistency.
-  - SHA-256 `submissionHash` deduplication to prevent duplicate records from accidental double-submissions or retries.
-  - Manual UPI payment flow (`₹150` exact) with prefilled UPI QR code, static PhonePe QR fallback, and text-preserving UTR / transaction reference submission.
-- **Customer Care (`/customer-care`) & FAQs (`/faq`)**: Support contacts and answers for event, registration, and payment questions.
-- **Light & Dark Mode**: Hanging pendant bulb toggle in the top-right corner with smooth theme transition.
-- **Rate Limiting & Error Handling**: IP-based rate limiting on registration/payment endpoints and safe JSON error handling.
+- **Landing Page (`/`):** Event schedule, registration deadline (`10 December · 12:00 PM IST`), `Everything You Need` benefit cards, opportunity overview, six Ideathon themes, organizing team contact, and direct **Register Now** links to the official Google Form.
+- **Customer Care (`/customer-care`) & FAQs (`/faq`):** Support contact cards and event/payment FAQs.
+- **Light & Dark Theme:** Top-right pendant bulb toggle (`HangingBulb`) with persisted theme preference (`ThemeContext`).
+- **Backend & Organizer Export:** Express + tRPC server serving the built React application, MySQL persistence via Drizzle ORM (with local SQLite fallback in development), and token-protected 5-sheet Excel export (`/api/admin/export`).
 
-## Technology Stack
+## Tech Stack
 
-- **Frontend**: React 19, TypeScript, Vite 7, Wouter, Tailwind CSS, Lucide Icons, `qrcode`
-- **Backend**: Node.js (v24+), Express, tRPC, Zod
-- **Database**: MySQL (via Drizzle ORM) in production; built-in `node:sqlite` (WAL mode) for local development
-- **Testing**: Vitest
+- **Frontend:** React 19, TypeScript, Vite 7, Wouter, Tailwind CSS v4, Framer Motion, Lucide Icons
+- **Backend:** Node.js (22+), Express, tRPC, Zod, ExcelJS, Firebase Admin SDK
+- **Database:** MySQL (`mysql2` + `drizzle-orm`), built-in `node:sqlite` for local development
+- **Testing:** Vitest
 
 ## Folder Structure
 
 ```text
 client/
-  index.html                 # HTML entry point
-  public/                    # Static assets (logo, QR code, theme & avatar images)
+  index.html                 # HTML entry point & favicon metadata
+  public/                    # Static images, logos, favicons, and QR asset
   src/
-    components/              # Shared UI components (SiteFooter, HangingBulb, UI primitives)
+    components/              # Shared components (SiteFooter, HangingBulb, ErrorBoundary, ui/)
     contexts/                # ThemeContext (light/dark mode)
-    lib/                     # Payment UPI helper, tRPC client, utilities
-    pages/                   # Home & RegistrationPage, CustomerCarePage & FAQPage
-    index.css                # Global styles and dark theme tokens
+    hooks/                   # Reusable React hooks
+    lib/                     # tRPC client, payment helpers, utilities
+    pages/                   # Home, InfoPages (CustomerCarePage, FAQPage), NotFound
+    App.tsx                  # Client router and providers
+    index.css                # Global styles and theme variables
 server/
-  _core/                     # Express entry, Vite dev/static middleware, OAuth & tRPC setup
-  db.ts                      # MySQL connection pool (Drizzle)
-  localRegistrationDb.ts     # Local SQLite store for development
-  registration.ts            # Validation schemas, registration & UTR submission logic
-  routers.ts                 # tRPC routes
-  *.test.ts                  # Vitest validation, capacity, auth, and QR tests
+  _core/                     # Express server entry, Vite middleware, auth, tRPC context
+  adminExport.ts             # Organizer Excel export HTTP endpoints
+  exportExcel.ts             # 5-sheet ExcelJS workbook builder
+  db.ts                      # MySQL connection pool
+  localRegistrationDb.ts     # Development SQLite store
+  registration.ts            # Registration validation and persistence logic
+  routers.ts                 # tRPC procedures
+  *.test.ts                  # Vitest test suites
 drizzle/
-  schema.ts                  # MySQL schema (registrations, participants, ideas, payments, auditLogs)
-shared/                      # Shared constants and types
+  schema.ts                  # MySQL table definitions
+  *.sql                      # Incremental Drizzle migrations
+shared/                      # Shared constants, error classes, and types
 ```
 
-## Local Installation
+## Setup
+
+Install dependencies with `pnpm`:
 
 ```bash
 pnpm install
 ```
 
-Copy `.env.example` to `.env` if you need custom ports or database settings:
+Copy `.env.example` to `.env` and populate values as needed for your environment:
 
 ```bash
 cp .env.example .env
 ```
 
-## Environment Variables
+### Environment Variables
 
-See [`.env.example`](.env.example):
+See [`.env.example`](.env.example) for the complete template:
 
 - `NODE_ENV`: `development` or `production`
-- `PORT`: Server port (default `3000`)
-- `DATABASE_URL`: MySQL connection string (**required in production**; in `development` without `DATABASE_URL`, the app uses `.local/founderbridge.sqlite`)
-- `FOUNDERBRIDGE_LOCAL_DB_PATH`: Optional custom path for local SQLite development storage
-- `MANUS_PROJECT_ID`, `MANUS_JWT_SECRET`, `MANUS_OAUTH_API_URL`, `OWNER_OPEN_ID`: Optional OAuth/admin dashboard configuration
+- `PORT`: HTTP server port (defaults to `3000`)
+- `DATABASE_URL`: MySQL connection string (`mysql://...`), required in production
+- `ADMIN_EXPORT_TOKEN`: Organizer secret key for `POST /api/admin/export`
+- `FOUNDERBRIDGE_LOCAL_DB_PATH`: Optional SQLite file path override in development
+- `TEST_MYSQL_URL`: Optional disposable MySQL server URL for `server/mysql.e2e.test.ts`
 
-## Database Setup & Migrations
+## Development & Verification
 
-For production MySQL deployment, set `DATABASE_URL` and push/migrate the Drizzle schema:
-
-```bash
-pnpm db:push
-```
-
-Or run migrations:
-
-```bash
-pnpm db:migrate
-```
-
-In local development (`NODE_ENV=development` without `DATABASE_URL`), `.local/founderbridge.sqlite` is initialized automatically on first request.
-
-## Running the Development Server
-
-Start the full Express + Vite development server:
+Start the Express + Vite development server:
 
 - **macOS / Linux:**
   ```bash
@@ -96,25 +83,32 @@ Start the full Express + Vite development server:
   $env:NODE_ENV="development"; npx tsx server/_core/index.ts
   ```
 
-Then open `http://localhost:3000`.
-
-## Running Tests & Checks
+Run type checking, tests, and formatting:
 
 ```bash
-pnpm check    # TypeScript typecheck (tsc --noEmit)
-pnpm test     # Vitest suite (validation, 200-registration concurrency, QR, auth)
+pnpm check     # TypeScript check (tsc --noEmit)
+pnpm test      # Run Vitest suite
+pnpm format    # Format files with Prettier
 ```
 
-## Building for Production
+## Production Build & Deployment
+
+Build the client bundle (`dist/public`) and server bundle (`dist/index.js`):
 
 ```bash
-pnpm build    # Builds client into dist/public and server bundle into dist/index.js
-pnpm start    # Runs production server (requires NODE_ENV=production and DATABASE_URL)
+pnpm build
 ```
 
-## Deployment Requirements
+Apply database migrations against your production MySQL database when deploying schema changes:
 
-1. Node.js 22+ (Node 24 recommended).
-2. Provision a MySQL database and set `DATABASE_URL` in the deployment environment.
-3. Run `pnpm db:push` (or `pnpm db:migrate`) so `registrations`, `participants`, `ideas` (including `theme`), `payments`, and `auditLogs` tables are created.
-4. Run `pnpm build` and start the server with `NODE_ENV=production node dist/index.js`.
+```bash
+pnpm db:migrate
+```
+
+Start the production server:
+
+```bash
+pnpm start
+```
+
+A [`Dockerfile`](Dockerfile) is also included for containerized deployments (Node 22, `pnpm install --frozen-lockfile`, `pnpm build`, `node dist/index.js`).
